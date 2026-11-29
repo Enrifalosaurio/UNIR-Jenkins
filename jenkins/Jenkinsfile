@@ -1,0 +1,47 @@
+pipeline {
+    agent {
+        label 'docker'
+    }
+    stages {
+        stage('Source') {
+            steps {
+                git branch: 'main', url: 'https://github.com/Enrifalosaurio/UNIR-Jenkins.git'
+            }
+        }
+        stage('Build') {
+            steps {
+                // echo 'forzar error'
+                // error('se fuerza el error')
+                echo 'Building stage!'
+                sh 'make build'
+            }
+        }
+        stage('Unit tests') {
+            steps {
+                sh 'make test-unit'
+                archiveArtifacts artifacts: 'results/*.xml'
+            }
+        }
+        stage('API tests') {
+            steps {
+                sh 'make test-api'
+                archiveArtifacts artifacts: 'results/*.xml'
+            }
+        }
+        stage('E2E tests') {
+            steps {
+                sh 'make test-e2e'
+                archiveArtifacts artifacts: 'results/*.xml'
+            }
+        }
+    }
+    post {
+        always {
+            junit 'results/*_result.xml'
+            cleanWs()
+        }
+        failure {
+            emailext body: 'Se ha producido un error durante el pipeline de CI de la Actividad 3', subject: 'CI error', to: 'enrique.hilande3458@comunidadunir.net'
+        }
+    }
+}
